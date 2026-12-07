@@ -2,7 +2,7 @@
 
 suppressPackageStartupMessages({
   library(argparse)
-  library(zellkonverter)
+  library(anndataR)
   library(SingleCellExperiment)
 })
 
@@ -66,6 +66,9 @@ if (args$dataset_name == "sc-mix") {
 
   load(raw_path)
   sce <- sce_sc_10x_5cl_qc
+  counts(sce) <- as(counts(sce), 'dgCMatrix') # make sparse
+  assay(sce, "cpm") <- NULL                   # remove excess
+  assay(sce, "logcounts") <- NULL
   file.remove(raw_path)
 
   # use provided cell line annotations as ground-truth labels
@@ -184,7 +187,8 @@ sce <- sce[, !is.na(colData(sce)$clusters.truth)]
 
 # write outputs
 # h5ad ----------------------------------------------------------------------
-writeH5AD(sce, file = output[["data_h5ad"]], compression = "gzip")
+adata <- as_AnnData(sce, x_mapping = "counts")   
+write_h5ad(adata, path = output[["data_h5ad"]])
 # ground truth clusters -----------------------------------------------------
 write.table( data.frame(cell_id = colnames(sce), truths = sce$clusters.truth),
              output[["data_clusters_truth"]],
